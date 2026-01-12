@@ -51,13 +51,31 @@ def test_outdated_versions():
     chrome_version = chrome_info['version']
     
     # As of Feb 2024, Chrome should be around version 121+
-    # But the data (before PR 290) has Chrome 116-117
-    if chrome_version < 120:
-        print(f"✗ Chrome version {chrome_version} is outdated!")
-        print("  Expected: 121+ (as of Feb 2024)")
-        print("  This confirms Issue #287!")
-    else:
-        print(f"✓ Chrome version {chrome_version} is up to date!")
+    # Ensure that the bundled data has been updated
+    assert chrome_version >= 121.0, f"Chrome version {chrome_version} is outdated (expected >=121)"
+    print(f"✓ Chrome version {chrome_version} is up to date!")
+
+
+def test_api_support():
+    """Test that API integration doesn't break local behavior and method exists."""
+    ua = UserAgent(use_api=True)
+    assert hasattr(ua, 'getBrowserFromAPI')
+    info = ua.getChrome
+    assert isinstance(info, dict)
+    assert info['browser'] == 'chrome'
+    assert info['version'] >= 121.0
+    print("✓ API support smoke test passed!")
+
+
+def test_fallback_metadata():
+    """Test that fallback metadata is modern and used on error"""
+    ua = UserAgent()
+    # Request a non-existent browser to trigger fallback
+    fb = ua.getBrowser('nonexistent')
+    assert fb['browser'] == 'chrome'
+    assert fb['version'] >= 121.0
+    assert 'Chrome 121.0' in fb['system']
+    print("✓ Fallback metadata test passed!")
 
 
 if __name__ == "__main__":
