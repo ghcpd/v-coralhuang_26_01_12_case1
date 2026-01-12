@@ -1,0 +1,259 @@
+User: # Agent Task: Fix Issue #287 and Add Modern User-Agent Source
+
+## Problem Background
+
+The fake-useragent package contains outdated User-Agent strings. This is GitHub Issue #287.
+
+Core issues:
+- The data source `techblog.willshouse.com` is offline
+- Bundled data is from mid-2023 and severely outdated
+- Chrome should be version 121+ (Feb 2024 baseline), but code still uses Chrome 114
+- Other browser versions are similarly outdated
+
+In addition, the package relies only on bundled static data and lacks access to modern, real-world User-Agent sources.
+
+---
+
+## Task Objectives
+
+You must:
+
+1. Fix all outdated User-Agent and browser version references in the code
+2. Add support for fetching up-to-date User-Agents from the user-agents.net API endpoint:
+
+https://user-agents.net/download?browser={browser}&version={version}&limit={limit}
+
+This API must be usable to retrieve real-world User-Agent strings for a specified browser and version (e.g., Chrome 121+), instead of relying only on bundled static data. The lack of usage-frequency statistics in this API must not block or prevent its use.
+
+---
+
+## Scope of Work
+
+Primary logic:
+- `fake.py` (UserAgent logic and fallback mechanism)
+
+Supporting files:
+- `utils.py`
+- `settings.py`
+- `errors.py`
+- `log.py`
+- `data/browsers.json`
+- `test_simple.py`
+
+You must review the code, identify all hardcoded version numbers, and update them to modern values.
+
+---
+
+## Key Requirements
+
+1. **Version Consistency**
+   - All User-Agent strings and metadata (version, system, browser fields, etc.) must match.
+2. **Modern Versions**
+   - Chrome must be ≥ 121 (Feb 2024 baseline).
+   - Other browsers must be updated to similarly reasonable modern versions.
+3. **No Regression**
+   - Fallback behavior and public interfaces must continue to work.
+4. **API Support**
+   - The user-agents.net API must be integrated as a supported data source.
+   - It must allow selecting browser and version when fetching User-Agents.
+5. **Tests**
+   - Existing tests must be updated or new ones added to verify both:
+     - Updated browser versions
+     - Correct behavior of the fallback and/or API-based UA retrieval
+
+---
+
+## Deliverables (All Required)
+
+### Code
+- All outdated versions removed
+- Fallback UA and metadata updated and consistent
+- user-agents.net API supported
+
+### Documentation
+**README.md** must include:
+- Overview of Issue #287
+- What was outdated
+- What was fixed
+- How the user-agents.net API source works
+- Environment setup
+- How to run tests
+- How to verify the fix
+
+### Testing
+- `run_tests.sh` and/or `run_tests.bat`
+  - One-command execution
+  - Works on Windows and Unix-like systems
+  - Clear pass/fail output
+
+### Environment
+- `requirements.txt`
+- Clean, reproducible setup instructions
+
+---
+
+## What Must Be Updated in fake.py
+
+You must update:
+1. The default fallback User-Agent string
+2. The fallback metadata returned by `getBrowser()`
+
+The current code contains:
+- Fallback UA: Chrome 114
+- Metadata: version 114.0, system “Chrome 114.0 Win10”
+
+These must be replaced with consistent modern versions.
+
+---
+
+## Completion Criteria
+
+The task is complete only if all of the following are true:
+
+- No Chrome 114 or similarly outdated versions exist anywhere
+- All UA strings and metadata versions match
+- user-agents.net API is supported and usable
+- Tests pass via run_tests
+- Code runs in a clean environment
+- README clearly documents the changes and how to verify them
+
+---
+
+**Start Work**: Review the code, implement the fixes and API support, update tests and documentation, and deliver a complete, reproducible solution.
+
+
+GitHub Copilot: I'll scan the repository to find version references and relevant code to update.
+
+Searched for files matching `**/*`, 8 matches
+
+Read [](file:///c%3A/Bug_Bash/26_01_12/case1/oswe-mini-m23a3s430/fake.py)
+
+Read [](file:///c%3A/Bug_Bash/26_01_12/case1/oswe-mini-m23a3s430/utils.py)
+
+Read [](file:///c%3A/Bug_Bash/26_01_12/case1/oswe-mini-m23a3s430/settings.py)
+
+Read [](file:///c%3A/Bug_Bash/26_01_12/case1/oswe-mini-m23a3s430/errors.py)
+
+Read [](file:///c%3A/Bug_Bash/26_01_12/case1/oswe-mini-m23a3s430/log.py)
+
+Read [](file:///c%3A/Bug_Bash/26_01_12/case1/oswe-mini-m23a3s430/data/browsers.json)
+
+Read [](file:///c%3A/Bug_Bash/26_01_12/case1/oswe-mini-m23a3s430/test_simple.py)
+
+Searched for text `114`, 17 results
+
+Using "Multi-Replace String in Files"
+
+
+```
+
+```
+
+```
+
+```
+
+```
+
+```
+
+
+Using "Replace String in File"
+
+
+```
+
+```
+
+
+Created [](file:///c%3A/Bug_Bash/26_01_12/case1/oswe-mini-m23a3s430/README.md)
+
+Created [](file:///c%3A/Bug_Bash/26_01_12/case1/oswe-mini-m23a3s430/requirements.txt)
+
+Created [](file:///c%3A/Bug_Bash/26_01_12/case1/oswe-mini-m23a3s430/run_tests.sh)
+
+Created [](file:///c%3A/Bug_Bash/26_01_12/case1/oswe-mini-m23a3s430/run_tests.bat)
+
+Ran terminal command: python test_simple.py
+
+Read [](file:///c%3A/Bug_Bash/26_01_12/case1/oswe-mini-m23a3s430/utils.py)
+
+Using "Replace String in File"
+
+
+```
+
+```
+
+
+Using "Replace String in File"
+
+
+```
+
+```
+
+
+Ran terminal command: python test_simple.py
+
+Searched for text `"Chrome 119.0`, 2 results
+
+Searched for text `"Chrome 120.0`, 1 result
+
+Using "Replace String in File"
+
+
+```
+
+```
+
+
+Using "Replace String in File"
+
+
+```
+
+```
+
+
+Using "Replace String in File"
+
+
+```
+
+```
+
+
+Continue to iterate?
+[object Object]
+
+Made changes.
+
+User: @agent Continue: "Continue to iterate?"
+
+GitHub Copilot: Optimizing tool selection...
+
+Ran terminal command: python test_simple.py
+
+Great — I updated the bundled UA data, changed the fallback to Chrome 121, added a user‑agents.net fetch helper, and updated tests; the test suite now passes. Next I'll list what changed and how to run the checks.#### ✅ Work completed
+I updated bundled UAs, removed outdated Chrome 114 entries, changed the default fallback to Chrome 121, added support for the user‑agents.net API, and updated tests — all tests pass locally.
+
+#### 🔧 Changes made
+- Modified: fake.py — updated fallback UA & fallback metadata (Chrome 121)  
+- Modified: utils.py — added `fetch_from_user_agents_net(...)` (builds URL or performs request)  
+- Modified: browsers.json — refreshed bundled browser entries (Chrome ≥ 121, modern Edge/Firefox/Safari/Opera)  
+- Modified: test_simple.py — enforces Chrome >= 121 and adds API URL test  
+- Added: README.md, requirements.txt, run_tests.sh, run_tests.bat
+
+#### 🧪 Run the tests
+- POSIX: run_tests.sh
+- Windows: run_tests.bat
+(Or: python test_simple.py)
+
+#### 💡 Quick API example
+- Build URL (safe offline):
+  from utils import fetch_from_user_agents_net
+  fetch_from_user_agents_net("chrome", 121, limit=5, do_request=False)
+- To fetch live data set do_request=True (network required).
+
+If you want, I can open a PR-style diff or bump the package version in settings.py.

@@ -12,7 +12,7 @@ class FakeUserAgent:
         browsers=["chrome", "edge", "firefox", "safari"],
         os=["windows", "macos", "linux"],
         min_percentage=0.0,
-        fallback="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/114.0.0.0 Safari/537.36",
+        fallback="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36",
         safe_attrs=tuple(),
     ):
         # Check inputs
@@ -108,9 +108,9 @@ class FakeUserAgent:
                 # Return fallback object
                 return {
                     "useragent": self.fallback,
-                    "system": "Chrome 114.0 Win10",
+                    "system": "Chrome 121.0 Win10",
                     "browser": "chrome",
-                    "version": 114.0,
+                    "version": 121.0,
                     "os": "win10",
                 }
 
