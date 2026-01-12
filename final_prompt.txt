@@ -1,0 +1,122 @@
+# Agent Task: Fix Issue #287 and Add Modern User-Agent Source
+
+## Problem Background
+
+The fake-useragent package contains outdated User-Agent strings. This is GitHub Issue #287.
+
+Core issues:
+- The data source `techblog.willshouse.com` is offline
+- Bundled data is from mid-2023 and severely outdated
+- Chrome should be version 121+ (Feb 2024 baseline), but code still uses Chrome 114
+- Other browser versions are similarly outdated
+
+In addition, the package relies only on bundled static data and lacks access to modern, real-world User-Agent sources.
+
+---
+
+## Task Objectives
+
+You must:
+
+1. Fix all outdated User-Agent and browser version references in the code
+2. Add support for fetching up-to-date User-Agents from the user-agents.net API endpoint:
+
+https://user-agents.net/download?browser={browser}&version={version}&limit={limit}
+
+This API must be usable to retrieve real-world User-Agent strings for a specified browser and version (e.g., Chrome 121+), instead of relying only on bundled static data. The lack of usage-frequency statistics in this API must not block or prevent its use.
+
+---
+
+## Scope of Work
+
+Primary logic:
+- `fake.py` (UserAgent logic and fallback mechanism)
+
+Supporting files:
+- `utils.py`
+- `settings.py`
+- `errors.py`
+- `log.py`
+- `data/browsers.json`
+- `test_simple.py`
+
+You must review the code, identify all hardcoded version numbers, and update them to modern values.
+
+---
+
+## Key Requirements
+
+1. **Version Consistency**
+   - All User-Agent strings and metadata (version, system, browser fields, etc.) must match.
+2. **Modern Versions**
+   - Chrome must be ≥ 121 (Feb 2024 baseline).
+   - Other browsers must be updated to similarly reasonable modern versions.
+3. **No Regression**
+   - Fallback behavior and public interfaces must continue to work.
+4. **API Support**
+   - The user-agents.net API must be integrated as a supported data source.
+   - It must allow selecting browser and version when fetching User-Agents.
+5. **Tests**
+   - Existing tests must be updated or new ones added to verify both:
+     - Updated browser versions
+     - Correct behavior of the fallback and/or API-based UA retrieval
+
+---
+
+## Deliverables (All Required)
+
+### Code
+- All outdated versions removed
+- Fallback UA and metadata updated and consistent
+- user-agents.net API supported
+
+### Documentation
+**README.md** must include:
+- Overview of Issue #287
+- What was outdated
+- What was fixed
+- How the user-agents.net API source works
+- Environment setup
+- How to run tests
+- How to verify the fix
+
+### Testing
+- `run_tests.sh` and/or `run_tests.bat`
+  - One-command execution
+  - Works on Windows and Unix-like systems
+  - Clear pass/fail output
+
+### Environment
+- `requirements.txt`
+- Clean, reproducible setup instructions
+
+---
+
+## What Must Be Updated in fake.py
+
+You must update:
+1. The default fallback User-Agent string
+2. The fallback metadata returned by `getBrowser()`
+
+The current code contains:
+- Fallback UA: Chrome 114
+- Metadata: version 114.0, system “Chrome 114.0 Win10”
+
+These must be replaced with consistent modern versions.
+
+---
+
+## Completion Criteria
+
+The task is complete only if all of the following are true:
+
+- No Chrome 114 or similarly outdated versions exist anywhere
+- All UA strings and metadata versions match
+- user-agents.net API is supported and usable
+- Tests pass via run_tests
+- Code runs in a clean environment
+- README clearly documents the changes and how to verify them
+
+---
+
+**Start Work**: Review the code, implement the fixes and API support, update tests and documentation, and deliver a complete, reproducible solution.
