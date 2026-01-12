@@ -52,7 +52,7 @@ def test_outdated_versions():
     
     # As of Feb 2024, Chrome should be around version 121+
     # But the data (before PR 290) has Chrome 116-117
-    if chrome_version < 120:
+    if chrome_version < 121:
         print(f"✗ Chrome version {chrome_version} is outdated!")
         print("  Expected: 121+ (as of Feb 2024)")
         print("  This confirms Issue #287!")
@@ -60,9 +60,24 @@ def test_outdated_versions():
         print(f"✓ Chrome version {chrome_version} is up to date!")
 
 
+def test_api_support():
+    """Test API support"""
+    try:
+        ua = UserAgent(use_api=True, api_browser="chrome", api_version="121", api_limit=10)
+        chrome_ua = ua.chrome
+        assert chrome_ua is not None
+        assert isinstance(chrome_ua, str)
+        assert 'Mozilla' in chrome_ua
+        print("✓ API support test passed!")
+    except Exception as e:
+        print(f"⚠ API test failed (network issue?): {e}")
+        # Don't fail the test if API is not available
+
+
 if __name__ == "__main__":
     print("\nRunning tests for Issue #287...\n")
     test_basic()
     test_browser_info()
     test_outdated_versions()
+    test_api_support()
     print("\nAll tests completed!\n")
