@@ -1,0 +1,4 @@
+# No mandatory third-party requirements for the unit tests; standard library only
+# Add optional network/HTTP libraries here if you need them for development
+# Example:
+# requests>=2.0.0
