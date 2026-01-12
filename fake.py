@@ -12,8 +12,9 @@ class FakeUserAgent:
         browsers=["chrome", "edge", "firefox", "safari"],
         os=["windows", "macos", "linux"],
         min_percentage=0.0,
-        fallback="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/114.0.0.0 Safari/537.36",
+        fallback="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
         safe_attrs=tuple(),
+        use_external_data=False,
     ):
         # Check inputs
         assert isinstance(browsers, (list, str)), "browsers must be list or string"
@@ -52,8 +53,11 @@ class FakeUserAgent:
             ), "safe_attrs must be list\\tuple\\set of strings or unicode"
         self.safe_attrs = set(safe_attrs)
 
+        assert isinstance(use_external_data, bool), "use_external_data must be boolean"
+        self.use_external_data = use_external_data
+
         # Next, load our local data file into memory (browsers.json)
-        self.data_browsers = load()
+        self.data_browsers = load(use_external_data=use_external_data)
 
     # This method will return an object
     # Usage: ua.getBrowser('firefox')
@@ -108,9 +112,9 @@ class FakeUserAgent:
                 # Return fallback object
                 return {
                     "useragent": self.fallback,
-                    "system": "Chrome 114.0 Win10",
+                    "system": "Chrome 131.0 Win10",
                     "browser": "chrome",
-                    "version": 114.0,
+                    "version": 131.0,
                     "os": "win10",
                 }
 

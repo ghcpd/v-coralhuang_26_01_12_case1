@@ -1,0 +1,6 @@
+# fake-useragent dependencies
+# No external dependencies required for core functionality
+# Python 3.6+ standard library only
+
+# For development and testing
+pytest>=7.0.0
