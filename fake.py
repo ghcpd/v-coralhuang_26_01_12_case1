@@ -1,4 +1,6 @@
 import random
+import re
+import requests
 
 import settings
 from errors import FakeUserAgentError
@@ -12,9 +14,13 @@ class FakeUserAgent:
         browsers=["chrome", "edge", "firefox", "safari"],
         os=["windows", "macos", "linux"],
         min_percentage=0.0,
-        fallback="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/114.0.0.0 Safari/537.36",
+        fallback="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36",
+        use_api=False,
+        api_version=None,
+        api_limit=50,
+        api_timeout=5,
         safe_attrs=tuple(),
-    ):
+    ): 
         # Check inputs
         assert isinstance(browsers, (list, str)), "browsers must be list or string"
         if isinstance(browsers, str):
@@ -36,6 +42,10 @@ class FakeUserAgent:
             min_percentage, float
         ), "Minimum usage percentage must be float"
         self.min_percentage = min_percentage
+        self.use_api = use_api
+        self.api_version = api_version
+        self.api_limit = api_limit
+        self.api_timeout = api_timeout
 
         assert isinstance(fallback, str), "fallback must be string"
         self.fallback = fallback
@@ -65,32 +75,44 @@ class FakeUserAgent:
             request = request.lower()
             request = settings.SHORTCUTS.get(request, request)
 
-            if request == "random":
-                # Filter the browser list based on the browsers array using lambda
-                # And based on OS list
-                # And percentage is bigger then min percentage
-                # And convert the iterator back to a list
-                filtered_browsers = list(
-                    filter(
-                        lambda x: x["browser"] in self.browsers
-                        and x["os"] in self.os
-                        and x["percent"] >= self.min_percentage,
-                        self.data_browsers,
+            # If API usage enabled, try to fetch fresh UAs first
+            filtered_browsers = []
+            if self.use_api:
+                try:
+                    api_data = self.getBrowserFromAPI(request, version=self.api_version, limit=self.api_limit)
+                    if request == "random":
+                        filtered_browsers = [
+                            b for b in api_data
+                            if b["browser"] in self.browsers and b["os"] in self.os and b.get("percent", 0.0) >= self.min_percentage
+                        ]
+                    else:
+                        filtered_browsers = [
+                            b for b in api_data
+                            if b["browser"] == request and b["os"] in self.os and b.get("percent", 0.0) >= self.min_percentage
+                        ]
+                except FakeUserAgentError:
+                    filtered_browsers = []
+
+            # Fall back to local bundled data if API didn't provide anything
+            if not filtered_browsers:
+                if request == "random":
+                    filtered_browsers = list(
+                        filter(
+                            lambda x: x["browser"] in self.browsers
+                            and x["os"] in self.os
+                            and x["percent"] >= self.min_percentage,
+                            self.data_browsers,
+                        )
                     )
-                )
-            else:
-                # Or when random isn't select, we filter the browsers array based on the 'request' using lamba
-                # And based on OS list
-                # And percentage is bigger then min percentage
-                # And convert the iterator back to a list
-                filtered_browsers = list(
-                    filter(
-                        lambda x: x["browser"] == request
-                        and x["os"] in self.os
-                        and x["percent"] >= self.min_percentage,
-                        self.data_browsers,
+                else:
+                    filtered_browsers = list(
+                        filter(
+                            lambda x: x["browser"] == request
+                            and x["os"] in self.os
+                            and x["percent"] >= self.min_percentage,
+                            self.data_browsers,
+                        )
                     )
-                )
 
             # Pick a random browser user-agent from the filtered browsers
             # And return the full dict
@@ -108,9 +130,9 @@ class FakeUserAgent:
                 # Return fallback object
                 return {
                     "useragent": self.fallback,
-                    "system": "Chrome 114.0 Win10",
+                    "system": "Chrome 121.0 Win10",
                     "browser": "chrome",
-                    "version": 114.0,
+                    "version": 121.0,
                     "os": "win10",
                 }
 
@@ -175,6 +197,58 @@ class FakeUserAgent:
 
                 return self.fallback
 
+    def _parse_version_from_ua(self, ua, browser):
+        try:
+            if browser == 'chrome':
+                m = re.search(r'Chrome/(\d+)', ua)
+            elif browser == 'edge':
+                m = re.search(r'Edg/(\d+)', ua)
+            elif browser == 'firefox':
+                m = re.search(r'Firefox/(\d+)', ua)
+            else:
+                m = re.search(r'(\d+)', ua)
+            if m:
+                return float(m.group(1))
+        except Exception:
+            pass
+        return 0.0
+
+    def getBrowserFromAPI(self, browser, version=None, limit=None):
+        """
+        Fetch user-agents from user-agents.net API.
+        Returns list of dicts in same format as local data.
+        Raises FakeUserAgentError if API fetch fails.
+        """
+        limit = limit or self.api_limit or 50
+        version_param = '' if (version is None) else version
+        url = f"https://user-agents.net/download?browser={browser}&version={version_param}&limit={limit}"
+        headers = {"User-Agent": "fake-useragent/1.0"}
+        try:
+            resp = requests.get(url, timeout=5, headers=headers)
+            resp.raise_for_status()
+            text = resp.text.strip()
+            if not text:
+                raise FakeUserAgentError("Empty response from API")
+            ret = []
+            for line in text.splitlines():
+                ua = line.strip()
+                if not ua:
+                    continue
+                ver = self._parse_version_from_ua(ua, browser)
+                os_name = "win10" if "Windows" in ua else "macos" if "Macintosh" in ua else "linux" if "Linux" in ua else "unknown"
+                ret.append({
+                    "percent": 0.0,
+                    "useragent": ua,
+                    "system": f"{browser.title()} {ver} {os_name}",
+                    "browser": browser,
+                    "version": ver,
+                    "os": os_name,
+                })
+            return ret
+        except Exception as exc:
+            logger.warning("Failed to fetch user-agents from API.", exc_info=exc)
+            raise FakeUserAgentError("API fetch failed") from exc
+
     @property
     def chrome(self):
         return self.__getattr__("chrome")
@@ -202,6 +276,8 @@ class FakeUserAgent:
     @property
     def random(self):
         return self.__getattr__("random")
+
+
 
     # The following 'get' methods return an object rather than only the UA string
     @property
