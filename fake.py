@@ -3,7 +3,7 @@ import random
 import settings
 from errors import FakeUserAgentError
 from log import logger
-from utils import load, str_types
+from utils import load, str_types, fetch_remote
 
 
 class FakeUserAgent:
@@ -12,7 +12,7 @@ class FakeUserAgent:
         browsers=["chrome", "edge", "firefox", "safari"],
         os=["windows", "macos", "linux"],
         min_percentage=0.0,
-        fallback="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/114.0.0.0 Safari/537.36",
+        fallback="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36",
         safe_attrs=tuple(),
     ):
         # Check inputs
@@ -108,11 +108,33 @@ class FakeUserAgent:
                 # Return fallback object
                 return {
                     "useragent": self.fallback,
-                    "system": "Chrome 114.0 Win10",
+                    "system": "Chrome 121.0 Win10",
                     "browser": "chrome",
-                    "version": 114.0,
+                    "version": 121.0,
                     "os": "win10",
                 }
+
+    def getBrowserFromAPI(self, browser, version=None, limit=5):
+        """Fetch up-to-date user-agents from user-agents.net API and return a single entry as dict."""
+        try:
+            items = fetch_remote(browser=browser, version=version, limit=limit)
+            if not items:
+                raise FakeUserAgentError("No data returned from API")
+            item = random.choice(items)
+            if isinstance(item, str):
+                return {
+                    "useragent": item,
+                    "system": f"{browser.title()} {version or ''}".strip(),
+                    "browser": browser,
+                    "version": float(version) if version else None,
+                    "os": "win10",
+                }
+            elif isinstance(item, dict):
+                return item
+            else:
+                raise FakeUserAgentError("Unexpected API response format")
+        except Exception as exc:
+            raise FakeUserAgentError("Error fetching from API") from exc
 
     # This method will use the method below, returning a string
     # Usage: ua['random']
