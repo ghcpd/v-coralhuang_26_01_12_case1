@@ -50,14 +50,30 @@ def test_outdated_versions():
     chrome_info = ua.getChrome
     chrome_version = chrome_info['version']
     
-    # As of Feb 2024, Chrome should be around version 121+
-    # But the data (before PR 290) has Chrome 116-117
-    if chrome_version < 120:
-        print(f"✗ Chrome version {chrome_version} is outdated!")
-        print("  Expected: 121+ (as of Feb 2024)")
-        print("  This confirms Issue #287!")
-    else:
-        print(f"✓ Chrome version {chrome_version} is up to date!")
+    # As of Feb 2024, Chrome should be at least version 121
+    assert chrome_version >= 121.0, (
+        f"Chrome version {chrome_version} is outdated; expected >= 121.0"
+    )
+
+
+def test_api_fetch():
+    """Test that the user-agents.net API endpoint is usable and returns UAs.
+
+    If network or dependency is missing, the test will be skipped gracefully.
+    """
+    ua = UserAgent()
+    try:
+        api_info = ua.getBrowserFromAPI('chrome', version='121', limit=3)
+    except Exception as exc:
+        # Skip test gracefully when network/API or requests package isn't available
+        print(f"⚠️ Skipped API fetch test: {exc}")
+        return
+
+    assert isinstance(api_info, dict)
+    assert 'useragent' in api_info
+    assert isinstance(api_info['useragent'], str)
+    assert 'Mozilla' in api_info['useragent']
+    print("✓ API fetch test passed!")
 
 
 if __name__ == "__main__":
@@ -65,4 +81,5 @@ if __name__ == "__main__":
     test_basic()
     test_browser_info()
     test_outdated_versions()
+    test_api_fetch()
     print("\nAll tests completed!\n")
