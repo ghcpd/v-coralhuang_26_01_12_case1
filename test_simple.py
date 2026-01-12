@@ -44,21 +44,54 @@ def test_browser_info():
 
 
 def test_outdated_versions():
-    """Test that demonstrates outdated versions"""
+    """Assert bundled Chrome versions are modern (>= 121)."""
     ua = UserAgent()
-    
+
     chrome_info = ua.getChrome
     chrome_version = chrome_info['version']
-    
-    # As of Feb 2024, Chrome should be around version 121+
-    # But the data (before PR 290) has Chrome 116-117
-    if chrome_version < 120:
-        print(f"✗ Chrome version {chrome_version} is outdated!")
-        print("  Expected: 121+ (as of Feb 2024)")
-        print("  This confirms Issue #287!")
-    else:
-        print(f"✓ Chrome version {chrome_version} is up to date!")
 
+    assert isinstance(chrome_version, (int, float))
+    assert chrome_version >= 121.0, (
+        f"Bundled Chrome version is outdated: {chrome_version} (expected >= 121)"
+    )
+
+
+def test_api_source_integration(monkeypatch):
+    """When configured to use the user-agents.net source, returned UAs come from the API."""
+    sample = [
+        {
+            'percent': 10.0,
+            'useragent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36',
+            'system': 'Chrome 130.0 Win10',
+            'browser': 'chrome',
+            'version': 130.0,
+            'os': 'win10',
+        }
+    ]
+
+    # monkeypatch the remote fetch to return our controlled sample
+    import utils
+
+    monkeypatch.setattr(utils, 'fetch_remote', lambda **kw: sample)
+
+    ua = UserAgent(use_api=True, api_version=130)
+    chrome_info = ua.getChrome
+
+    assert chrome_info['version'] == 130.0
+    assert 'Chrome/130' in chrome_info['useragent']
+
+
+def test_fallback_metadata_updated():
+    """Fallback values and metadata no longer reference Chrome 114."""
+    ua = UserAgent()
+    # force the data list empty to trigger fallback path
+    ua.data_browsers = []
+
+    info = ua.getBrowser('chrome')
+    assert '114' not in info['useragent']
+    assert info['version'] >= 121.0
+    assert '114' not in ua.fallback
+    assert 'Chrome' in ua.fallback
 
 if __name__ == "__main__":
     print("\nRunning tests for Issue #287...\n")

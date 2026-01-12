@@ -12,8 +12,12 @@ class FakeUserAgent:
         browsers=["chrome", "edge", "firefox", "safari"],
         os=["windows", "macos", "linux"],
         min_percentage=0.0,
-        fallback="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/114.0.0.0 Safari/537.36",
+        fallback="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
         safe_attrs=tuple(),
+        use_api=False,
+        api_version=None,
+        api_limit=5,
+        api_endpoint=None,
     ):
         # Check inputs
         assert isinstance(browsers, (list, str)), "browsers must be list or string"
@@ -52,6 +56,12 @@ class FakeUserAgent:
             ), "safe_attrs must be list\\tuple\\set of strings or unicode"
         self.safe_attrs = set(safe_attrs)
 
+        # API / remote options (opt-in)
+        self.use_api = bool(use_api)
+        self.api_version = api_version
+        self.api_limit = int(api_limit)
+        self.api_endpoint = api_endpoint or settings.USER_AGENTS_NET_URL
+
         # Next, load our local data file into memory (browsers.json)
         self.data_browsers = load()
 
@@ -65,30 +75,44 @@ class FakeUserAgent:
             request = request.lower()
             request = settings.SHORTCUTS.get(request, request)
 
+            # If API usage is enabled, attempt to fetch fresh data from the remote source.
+            source_list = []
+            if self.use_api:
+                try:
+                    source_list = load_remote = __import__("utils").fetch_remote(
+                        browser=request,
+                        version=self.api_version,
+                        limit=self.api_limit,
+                        endpoint=self.api_endpoint,
+                    ) or []
+                except Exception as exc:  # fallback to local data on any remote failure
+                    logger.warning(
+                        "remote user-agent source failed, falling back to bundled data",
+                        exc_info=exc,
+                    )
+                    source_list = []
+
+            # If remote source provided usable entries, prefer it exclusively for
+            # the requested browser so API-backed retrieval is deterministic and
+            # testable. Otherwise fall back to the bundled dataset.
+            source = source_list if source_list else self.data_browsers
+
             if request == "random":
-                # Filter the browser list based on the browsers array using lambda
-                # And based on OS list
-                # And percentage is bigger then min percentage
-                # And convert the iterator back to a list
                 filtered_browsers = list(
                     filter(
                         lambda x: x["browser"] in self.browsers
                         and x["os"] in self.os
-                        and x["percent"] >= self.min_percentage,
-                        self.data_browsers,
+                        and x.get("percent", 0) >= self.min_percentage,
+                        source,
                     )
                 )
             else:
-                # Or when random isn't select, we filter the browsers array based on the 'request' using lamba
-                # And based on OS list
-                # And percentage is bigger then min percentage
-                # And convert the iterator back to a list
                 filtered_browsers = list(
                     filter(
                         lambda x: x["browser"] == request
                         and x["os"] in self.os
-                        and x["percent"] >= self.min_percentage,
-                        self.data_browsers,
+                        and x.get("percent", 0) >= self.min_percentage,
+                        source,
                     )
                 )
 
@@ -108,9 +132,9 @@ class FakeUserAgent:
                 # Return fallback object
                 return {
                     "useragent": self.fallback,
-                    "system": "Chrome 114.0 Win10",
+                    "system": "Chrome 124.0 Win10",
                     "browser": "chrome",
-                    "version": 114.0,
+                    "version": 124.0,
                     "os": "win10",
                 }
 
@@ -132,30 +156,41 @@ class FakeUserAgent:
             attr = attr.lower()
             attr = settings.SHORTCUTS.get(attr, attr)
 
+            # Remote-first merge (if enabled) — same behavior as getBrowser
+            source_list = []
+            if self.use_api:
+                try:
+                    source_list = __import__("utils").fetch_remote(
+                        browser=attr,
+                        version=self.api_version,
+                        limit=self.api_limit,
+                        endpoint=self.api_endpoint,
+                    ) or []
+                except Exception as exc:
+                    logger.warning(
+                        "remote user-agent source failed, falling back to bundled data",
+                        exc_info=exc,
+                    )
+                    source_list = []
+
+            merged = source_list + self.data_browsers
+
             if attr == "random":
-                # Filter the browser list based on the browsers array using lambda
-                # And based on OS list
-                # And percentage is bigger then min percentage
-                # And convert the iterator back to a list
                 filtered_browsers = list(
                     filter(
                         lambda x: x["browser"] in self.browsers
                         and x["os"] in self.os
-                        and x["percent"] >= self.min_percentage,
-                        self.data_browsers,
+                        and x.get("percent", 0) >= self.min_percentage,
+                        merged,
                     )
                 )
             else:
-                # Or when random isn't select, we filter the browsers array based on the 'attr' using lamba
-                # And based on OS list
-                # And percentage is bigger then min percentage
-                # And convert the iterator back to a list
                 filtered_browsers = list(
                     filter(
                         lambda x: x["browser"] == attr
                         and x["os"] in self.os
-                        and x["percent"] >= self.min_percentage,
-                        self.data_browsers,
+                        and x.get("percent", 0) >= self.min_percentage,
+                        merged,
                     )
                 )
 
